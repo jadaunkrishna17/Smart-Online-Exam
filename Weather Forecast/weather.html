@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Now</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            font-family: system-ui, sans-serif;
+            color: #fff;
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+        }
+        
+        .app {
+            width: min(100%, 440px);
+            padding: 28px;
+            border: 1px solid rgb(255 255 255 / 25%);
+            border-radius: 24px;
+            background: rgb(255 255 255 / 14%);
+            box-shadow: 0 20px 60px rgb(0 0 0 / 20%);
+            backdrop-filter: blur(14px);
+        }
+        
+        h1 {
+            margin: 0 0 20px;
+            text-align: center;
+        }
+        
+        form {
+            display: flex;
+            gap: 8px;
+        }
+        
+        input,
+        button {
+            min-height: 44px;
+            border: 0;
+            border-radius: 10px;
+            font: inherit;
+        }
+        
+        input {
+            width: 100%;
+            min-width: 0;
+            padding: 0 12px;
+            color: #172554;
+        }
+        
+        button {
+            padding: 0 14px;
+            color: #172554;
+            background: #fff;
+            cursor: pointer;
+            font-weight: 700;
+        }
+        
+        button:hover {
+            background: #e0e7ff;
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .units {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 16px 0;
+        }
+        
+        .units button {
+            min-height: 36px;
+            padding: 0 12px;
+            color: #fff;
+            background: rgb(255 255 255 / 18%);
+        }
+        
+        .units button.active {
+            color: #172554;
+            background: #fff;
+        }
+        
+        #status {
+            min-height: 24px;
+            margin: 12px 0;
+            text-align: center;
+        }
+        
+        .weather {
+            display: none;
+            text-align: center;
+        }
+        
+        .weather.visible {
+            display: block;
+        }
+        
+        .icon {
+            margin: 8px 0 0;
+            font-size: 64px;
+        }
+        
+        .temperature {
+            margin: 0;
+            font-size: 64px;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+        
+        .description {
+            margin: 8px 0 20px;
+            font-size: 18px;
+            text-transform: capitalize;
+        }
+        
+        .details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .detail {
+            padding: 14px;
+            border-radius: 12px;
+            background: rgb(255 255 255 / 14%);
+        }
+        
+        .detail strong {
+            display: block;
+            margin-top: 4px;
+            font-size: 18px;
+        }
+        
+        @media (max-width: 380px) {
+            .app {
+                padding: 20px;
+            }
+            .temperature {
+                font-size: 52px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="app">
+
+        <h1>🌤️ Weather Now</h1>
+
+        <form id="search-form">
+
+            <input id="city-input" type="search" placeholder="Enter a city" aria-label="City name" required>
+
+            <button type="submit" id="search-button">
+                Search
+            </button>
+
+        </form>
+
+        <div class="units" aria-label="Temperature units">
+
+            <button type="button" class="active" data-unit="celsius">
+                ℃
+            </button>
+
+            <button type="button" data-unit="fahrenheit">
+                ℉
+            </button>
+
+        </div>
+
+        <p id="status" role="status">
+            Search for a city to see its weather.
+        </p>
+
+        <section class="weather" id="weather" aria-live="polite">
+
+            <h2 id="location"></h2>
+
+            <div class="icon" id="icon" aria-hidden="true"></div>
+
+            <p class="temperature" id="temperature"></p>
+
+            <p class="description" id="description"></p>
+
+            <div class="details">
+
+                <div class="detail">
+                    Feels like
+                    <strong id="feels-like"></strong>
+                </div>
+
+                <div class="detail">
+                    Humidity
+                    <strong id="humidity"></strong>
+                </div>
+
+                <div class="detail">
+                    Wind
+                    <strong id="wind"></strong>
+                </div>
+
+                <div class="detail">
+                    Local time
+                    <strong id="local-time"></strong>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        const form = document.querySelector("#search-form");
+
+        const cityInput = document.querySelector("#city-input");
+
+        const statusEl = document.querySelector("#status");
+
+        const weatherEl = document.querySelector("#weather");
+
+        const searchButton = document.querySelector("#search-button");
+
+        const unitButtons = document.querySelectorAll(".units button");
+
+        let selectedUnit = "celsius";
+
+        let currentWeather = null;
+
+        let currentLocation = null;
+
+        let searchId = 0;
+
+
+        // Weather descriptions and icons
+
+        function describeWeather(code) {
+
+            if (code === 0)
+                return ["Clear sky", "☀️"];
+
+            if ([1, 2].includes(code))
+                return ["Partly cloudy", "⛅"];
+
+            if (code === 3)
+                return ["Overcast", "☁️"];
+
+            if ([45, 48].includes(code))
+                return ["Foggy", "🌫️"];
+
+            if ([51, 53, 55, 56, 57].includes(code))
+                return ["Drizzle", "🌦️"];
+
+            if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code))
+                return ["Rain", "🌧️"];
+
+            if ([71, 73, 75, 77, 85, 86].includes(code))
+                return ["Snow", "❄️"];
+
+            if ([95, 96, 99].includes(code))
+                return ["Thunderstorm", "⛈️"];
+
+            return ["Unknown conditions", "🌡️"];
+        }
+
+
+        // Convert temperature
+
+        function formatTemperature(value) {
+
+            const converted =
+                selectedUnit === "fahrenheit" ?
+                (value * 9 / 5) + 32 :
+                value;
+
+            const unit =
+                selectedUnit === "celsius" ? "°C" : "°F";
+
+            return `${Math.round(converted)}${unit}`;
+        }
+
+
+        // Display weather information
+
+        function renderWeather() {
+
+            if (!currentWeather || !currentLocation) return;
+
+            const [description, icon] =
+            describeWeather(currentWeather.weather_code);
+
+            document.querySelector("#location").textContent =
+                `${currentLocation.name}, ${currentLocation.country}`;
+
+            document.querySelector("#icon").textContent = icon;
+
+            document.querySelector("#temperature").textContent =
+                formatTemperature(currentWeather.temperature_2m);
+
+            document.querySelector("#description").textContent =
+                description;
+
+            document.querySelector("#feels-like").textContent =
+                formatTemperature(currentWeather.apparent_temperature);
+
+            document.querySelector("#humidity").textContent =
+                `${currentWeather.relative_humidity_2m}%`;
+
+            document.querySelector("#wind").textContent =
+                `${Math.round(currentWeather.wind_speed_10m)} km/h`;
+
+            // Display city local time
+
+            const time = new Date(currentWeather.time);
+
+            document.querySelector("#local-time").textContent =
+                time.toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit"
+                });
+
+            weatherEl.classList.add("visible");
+
+            statusEl.textContent = "";
+        }
+
+
+        // Search city and fetch weather
+
+        async function searchCity(city) {
+
+            const thisSearch = ++searchId;
+
+            statusEl.textContent = "Loading weather...";
+
+            weatherEl.classList.remove("visible");
+
+            searchButton.disabled = true;
+
+            try {
+
+                // Geocoding API
+
+                const geoUrl = new URL(
+                    "https://geocoding-api.open-meteo.com/v1/search"
+                );
+
+                geoUrl.search = new URLSearchParams({
+                    name: city,
+                    count: "1",
+                    language: "en",
+                    format: "json"
+                });
+
+                const geoResponse = await fetch(geoUrl);
+
+                if (!geoResponse.ok) {
+                    throw new Error("Could not search for that city.");
+                }
+
+                const geoData = await geoResponse.json();
+
+                const place = geoData.results && geoData.results[0];
+
+                if (!place) {
+                    throw new Error("City not found. Try another name.");
+                }
+
+
+                // Weather API
+
+                const weatherUrl = new URL(
+                    "https://api.open-meteo.com/v1/forecast"
+                );
+
+                weatherUrl.search = new URLSearchParams({
+                    latitude: place.latitude,
+                    longitude: place.longitude,
+                    current: [
+                        "temperature_2m",
+                        "relative_humidity_2m",
+                        "apparent_temperature",
+                        "weather_code",
+                        "wind_speed_10m"
+                    ].join(","),
+                    timezone: "auto"
+                });
+
+                const weatherResponse = await fetch(weatherUrl);
+
+                if (!weatherResponse.ok) {
+                    throw new Error("Could not fetch weather data.");
+                }
+
+                const weatherData = await weatherResponse.json();
+
+                if (!weatherData.current) {
+                    throw new Error("Weather data is unavailable.");
+                }
+
+                // Ignore outdated searches
+
+                if (thisSearch !== searchId) return;
+
+                currentLocation = {
+                    name: place.name,
+                    country: place.country || ""
+                };
+
+                currentWeather = weatherData.current;
+
+                renderWeather();
+
+            } catch (error) {
+
+                if (thisSearch !== searchId) return;
+
+                statusEl.textContent =
+                    error.message || "Something went wrong.";
+
+                currentWeather = null;
+
+                currentLocation = null;
+
+            } finally {
+
+                if (thisSearch === searchId) {
+                    searchButton.disabled = false;
+                }
+
+            }
+        }
+
+
+        // Search form event
+
+        form.addEventListener("submit", (event) => {
+
+            event.preventDefault();
+
+            const city = cityInput.value.trim();
+
+            if (city) {
+                searchCity(city);
+            }
+
+        });
+
+
+        // Change temperature units
+
+        unitButtons.forEach((button) => {
+
+            button.addEventListener("click", () => {
+
+                selectedUnit = button.dataset.unit;
+
+                unitButtons.forEach((item) => {
+
+                    item.classList.toggle(
+                        "active",
+                        item === button
+                    );
+
+                });
+
+                renderWeather();
+
+            });
+
+        });
+    </script>
+
+</body>
+
+</html>

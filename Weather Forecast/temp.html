@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #2193b0, #6dd5ed);
+            padding: 20px;
+        }
+        
+        .weather-card {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(15px);
+            width: 350px;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            color: white;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        h1 {
+            margin-bottom: 20px;
+        }
+        
+        .search {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 25px;
+        }
+        
+        input {
+            width: 70%;
+            padding: 12px;
+            border: none;
+            outline: none;
+            border-radius: 10px;
+        }
+        
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: #075985;
+            color: white;
+            cursor: pointer;
+        }
+        
+        button:hover {
+            background: #0c4a6e;
+        }
+        
+        .weather-icon {
+            font-size: 65px;
+            margin: 15px;
+        }
+        
+        .temperature {
+            font-size: 48px;
+            font-weight: bold;
+        }
+        
+        .details {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 25px;
+            gap: 10px;
+        }
+        
+        .details div {
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        
+        #message {
+            margin-top: 15px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="weather-card">
+        <h1>🌤 Weather App</h1>
+
+        <div class="search">
+            <input id="city" type="text" placeholder="Enter city name">
+            <button onclick="getWeather()">Search</button>
+        </div>
+
+        <h2 id="location">Search a city</h2>
+
+        <div class="weather-icon" id="icon">🌍</div>
+
+        <div class="temperature" id="temp">--°C</div>
+
+        <p id="condition">Weather information</p>
+
+        <div class="details">
+            <div>
+                💧 Humidity
+                <h3 id="humidity">--%</h3>
+            </div>
+
+            <div>
+                💨 Wind
+                <h3 id="wind">-- km/h</h3>
+            </div>
+        </div>
+
+        <p id="message"></p>
+    </div>
+
+    <script>
+        async function getWeather() {
+            const city = document.getElementById("city").value.trim();
+            const message = document.getElementById("message");
+
+            if (!city) {
+                message.innerText = "Please enter a city name!";
+                return;
+            }
+
+            message.innerText = "Loading weather...";
+
+            try {
+                // Get city coordinates
+                const geoResponse = await fetch(
+                    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`
+                );
+
+                if (!geoResponse.ok) throw new Error("Network error");
+
+                const geoData = await geoResponse.json();
+
+                if (!geoData.results || geoData.results.length === 0) {
+                    throw new Error("City not found!");
+                }
+
+                const place = geoData.results[0];
+                const lat = place.latitude;
+                const lon = place.longitude;
+
+                // Get live weather
+                const weatherResponse = await fetch(
+                    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto`
+                );
+
+                if (!weatherResponse.ok) throw new Error("Weather unavailable");
+
+                const weatherData = await weatherResponse.json();
+                const weather = weatherData.current;
+
+                document.getElementById("location").innerText =
+                    place.name + ", " + (place.country || "");
+
+                document.getElementById("temp").innerText =
+                    Math.round(weather.temperature_2m) + "°C";
+
+                document.getElementById("humidity").innerText =
+                    weather.relative_humidity_2m + "%";
+
+                document.getElementById("wind").innerText =
+                    weather.wind_speed_10m + " km/h";
+
+                const code = weather.weather_code;
+                let condition = "Unknown";
+                let icon = "🌡️";
+
+                if (code === 0) {
+                    condition = "Clear Sky";
+                    icon = "☀️";
+                } else if ([1, 2, 3].includes(code)) {
+                    condition = "Partly Cloudy";
+                    icon = "⛅";
+                } else if ([45, 48].includes(code)) {
+                    condition = "Foggy";
+                    icon = "🌫️";
+                } else if ([51, 53, 55, 56, 57].includes(code)) {
+                    condition = "Drizzle";
+                    icon = "🌦️";
+                } else if ([61, 63, 65, 66, 67].includes(code)) {
+                    condition = "Rainy";
+                    icon = "🌧️";
+                } else if ([71, 73, 75, 77].includes(code)) {
+                    condition = "Snowy";
+                    icon = "❄️";
+                } else if ([80, 81, 82].includes(code)) {
+                    condition = "Rain Showers";
+                    icon = "🌧️";
+                } else if ([95, 96, 99].includes(code)) {
+                    condition = "Thunderstorm";
+                    icon = "⛈️";
+                }
+
+                document.getElementById("condition").innerText = condition;
+                document.getElementById("icon").innerText = icon;
+
+                message.innerText = "Weather updated successfully!";
+
+            } catch (error) {
+                message.innerText = error.message;
+            }
+        }
+
+        // Press Enter to search
+        document.getElementById("city").addEventListener(
+            "keydown",
+            function(event) {
+                if (event.key === "Enter") getWeather();
+            }
+        );
+    </script>
+
+</body>
+
+</html>

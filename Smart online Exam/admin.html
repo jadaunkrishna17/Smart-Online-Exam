@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Admin Panel</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="dashboard">
+        <h1>Admin Dashboard</h1>
+
+        <div id="adminLogin">
+            <h2>Admin Login</h2>
+            <form id="adminForm">
+                <input type="text" id="adminUser" placeholder="Admin Username" required>
+                <input type="password" id="adminPass" placeholder="Admin Password" required>
+                <button type="submit">Login as Admin</button>
+            </form>
+            <p id="adminMessage"></p>
+        </div>
+
+        <div id="adminPanel" hidden>
+            <h2>Add New Exam</h2>
+
+            <form id="addExamForm">
+                <input type="text" id="newExamTitle" placeholder="Exam Name" required>
+
+                <input type="number" id="newDuration" placeholder="Duration in Minutes" min="1" required>
+
+                <button type="submit">Create Exam</button>
+            </form>
+
+            <h2>Add Questions</h2>
+
+            <form id="addQuestionForm">
+                <select id="selectExam" required></select>
+
+                <input type="text" id="questionText" placeholder="Enter Question" required>
+
+                <input type="text" id="optionA" placeholder="Option A" required>
+
+                <input type="text" id="optionB" placeholder="Option B" required>
+
+                <input type="text" id="optionC" placeholder="Option C" required>
+
+                <input type="text" id="optionD" placeholder="Option D" required>
+
+                <select id="correctAnswer" required>
+                    <option value="">Select Correct Answer</option>
+
+                    <option value="A">Option A</option>
+                    <option value="B">Option B</option>
+                    <option value="C">Option C</option>
+                    <option value="D">Option D</option>
+                </select>
+
+                <button type="submit">Add Question</button>
+            </form>
+
+            <h2>Manage Exams</h2>
+            <div id="adminExamList"></div>
+
+            <h2>Student Results</h2>
+            <div id="adminResults">
+
+                <button onclick="adminLogout()">Admin Logout</button>
+            </div>
+        </div>
+
+        <script src="script.js"></script>
+</body>
+
+</html>
